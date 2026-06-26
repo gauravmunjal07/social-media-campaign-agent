@@ -6,6 +6,7 @@ Run from the project root:
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 from typing import Any
 
@@ -17,13 +18,14 @@ from agent.memory import BrandMemoryStore
 from agent.publishers import EmailPublisher, InstagramPublisher, ManualPublisher
 from agent.workflow import CampaignRequest, approve_campaign, create_campaign_kit
 from backend.env_config import EnvConfigStore
-from backend.storage import CampaignStore
+from backend.storage import BrandSourceStore, CampaignStore
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
 brand_store = BrandMemoryStore(DATA_DIR)
 campaign_store = CampaignStore(DATA_DIR)
+brand_source_store = BrandSourceStore(DATA_DIR)
 env_store = EnvConfigStore(ROOT)
 
 app = FastAPI(
@@ -61,6 +63,17 @@ class EnvConfigUpdate(BaseModel):
     values: dict[str, str]
 
 
+class TextBrandSource(BaseModel):
+    title: str = "Brand notes"
+    text: str
+
+
+class FileBrandSource(BaseModel):
+    filename: str
+    content_type: str = "application/octet-stream"
+    data_base64: str
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -83,6 +96,28 @@ def get_brand_memory() -> dict[str, Any]:
         "business_profile": memory.business_profile,
         "brand_rules": memory.brand_rules,
     }
+
+
+@app.get("/brand-sources")
+def list_brand_sources() -> list[dict[str, Any]]:
+    return brand_source_store.list_sources()
+
+
+@app.post("/brand-sources/text")
+def save_text_brand_source(body: TextBrandSource) -> dict[str, Any]:
+    try:
+        return brand_source_store.save_text(body.title, body.text)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/brand-sources/file")
+def save_file_brand_source(body: FileBrandSource) -> dict[str, Any]:
+    try:
+        data = base64.b64decode(body.data_base64, validate=True)
+        return brand_source_store.save_file(body.filename, body.content_type, data)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @app.get("/campaigns")

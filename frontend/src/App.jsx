@@ -49,6 +49,48 @@ const sampleCampaign = {
       "No live model call was made because mock mode is active.",
     ],
   },
+  agent_runs: [
+    {
+      id: "planner",
+      label: "Planner",
+      channel: "shared",
+      status: "complete",
+      parallel_group: "plan",
+      detail: "Campaign goal, offer, brand memory, and customer context assembled.",
+    },
+    {
+      id: "instagram",
+      label: "Instagram Agent",
+      channel: "instagram",
+      status: "complete",
+      parallel_group: "content",
+      detail: "Caption, fixed tags, hashtags, and alt text drafted.",
+    },
+    {
+      id: "email",
+      label: "Email Agent",
+      channel: "email",
+      status: "complete",
+      parallel_group: "content",
+      detail: "2 personalized email drafts prepared.",
+    },
+    {
+      id: "design",
+      label: "Canva/Design Agent",
+      channel: "design",
+      status: "complete",
+      parallel_group: "content",
+      detail: "Editable Canva brief and image prompt prepared.",
+    },
+    {
+      id: "review",
+      label: "Review Agent",
+      channel: "shared",
+      status: "complete",
+      parallel_group: "review",
+      detail: "Quality gates checked before human approval.",
+    },
+  ],
   approval: { approved: false, reviewer: null },
   publisher_results: [],
 };
@@ -80,6 +122,15 @@ async function api(path, options = {}) {
   return response.json();
 }
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 function StatusPill({ children, tone = "neutral" }) {
   return <span className={`status-pill ${tone}`}>{children}</span>;
 }
@@ -87,8 +138,9 @@ function StatusPill({ children, tone = "neutral" }) {
 function Sidebar({ active, setActive }) {
   const items = [
     ["brief", "Campaign Brief"],
+    ["intake", "Brand Intake"],
     ["env", "Env Setup"],
-    ["review", "Review Queue"],
+    ["review", "Approval Queue"],
     ["brand", "Brand Memory"],
     ["canva", "Canva Design"],
     ["evals", "Evals"],
@@ -281,6 +333,73 @@ function CampaignSummary({ campaign, onApprove, onPublish }) {
   );
 }
 
+function AgentProgress({ campaign, busy }) {
+  const runningSteps = [
+    {
+      id: "planner",
+      label: "Planner",
+      status: "complete",
+      detail: "Brief and brand context loaded.",
+      parallel_group: "plan",
+    },
+    {
+      id: "instagram",
+      label: "Instagram Agent",
+      status: "running",
+      detail: "Drafting caption, CTA, tags, and alt text.",
+      parallel_group: "content",
+    },
+    {
+      id: "email",
+      label: "Email Agent",
+      status: "running",
+      detail: "Drafting personalized email variants.",
+      parallel_group: "content",
+    },
+    {
+      id: "design",
+      label: "Canva/Design Agent",
+      status: "running",
+      detail: "Creating editable design handoff.",
+      parallel_group: "content",
+    },
+    {
+      id: "review",
+      label: "Review Agent",
+      status: "waiting",
+      detail: "Waits for parallel branches, then checks quality gates.",
+      parallel_group: "review",
+    },
+  ];
+  const steps = busy ? runningSteps : campaign?.agent_runs ?? sampleCampaign.agent_runs;
+  const statusTone = {
+    complete: "green",
+    running: "blue",
+    waiting: "amber",
+  };
+  return (
+    <section className="surface progress-surface">
+      <div className="section-head">
+        <div>
+          <h2>Agent Progress</h2>
+          <p>Instagram, email, and design run as separate parallel branches before approval.</p>
+        </div>
+        <StatusPill tone={busy ? "blue" : "green"}>{busy ? "running" : "ready"}</StatusPill>
+      </div>
+      <div className="agent-track">
+        {steps.map((step) => (
+          <div className={`agent-step ${step.status}`} key={step.id}>
+            <span>{step.parallel_group}</span>
+            <strong>{step.label}</strong>
+            <p>{step.detail}</p>
+            <StatusPill tone={statusTone[step.status] ?? "neutral"}>{step.status}</StatusPill>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CampaignPreview({ campaign, onApprove, onPublish }) {
   if (!campaign) return null;
   return (
@@ -342,8 +461,8 @@ function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) 
       <section className="surface">
         <div className="section-head">
           <div>
-            <h2>Review Queue</h2>
-            <p>Owner approval is required before export, posting, or sending.</p>
+            <h2>Approval Queue</h2>
+            <p>One focused checkpoint before export, posting, or sending.</p>
           </div>
           <StatusPill>{campaigns.length} kits</StatusPill>
         </div>
@@ -362,6 +481,106 @@ function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) 
         </div>
       </section>
       <CampaignPreview campaign={selectedCampaign} onApprove={onApprove} onPublish={onPublish} />
+    </section>
+  );
+}
+
+function BrandIntakeView({ sources, onSaveText, onUploadFile, saving }) {
+  const [title, setTitle] = useState("Brand guidelines");
+  const [text, setText] = useState("");
+  const [file, setFile] = useState(null);
+
+  async function upload() {
+    if (!file) return;
+    const dataBase64 = await fileToBase64(file);
+    onUploadFile({
+      filename: file.name,
+      content_type: file.type || "application/octet-stream",
+      data_base64: dataBase64,
+    });
+    setFile(null);
+  }
+
+  function saveText() {
+    onSaveText({ title, text });
+    setText("");
+  }
+
+  return (
+    <section className="tab-stack">
+      <section className="surface intake-surface">
+        <div className="section-head">
+          <div>
+            <h2>Brand Intake</h2>
+            <p>Paste raw notes or upload PDF/TXT/MD source files. The app stores originals and creates lightweight RAG docs.</p>
+          </div>
+          <StatusPill tone="blue">PDF + text</StatusPill>
+        </div>
+        <div className="intake-grid">
+          <div className="intake-panel">
+            <h3>Paste Raw Text</h3>
+            <label>
+              Source title
+              <input value={title} onChange={(event) => setTitle(event.target.value)} />
+            </label>
+            <label>
+              Notes, brand guidelines, campaign ideas, or customer context
+              <textarea
+                className="large-textarea"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Paste brand guidelines, fixed tags, tone examples, product notes, FAQs, or campaign instructions."
+              />
+            </label>
+            <button className="primary-action" disabled={saving || !text.trim()} onClick={saveText} type="button">
+              {saving ? "Saving..." : "Save text source"}
+            </button>
+          </div>
+          <div className="intake-panel">
+            <h3>Upload Source File</h3>
+            <label>
+              PDF, TXT, or MD
+              <input
+                accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                type="file"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+            </label>
+            <div className="upload-note">
+              PDFs are saved as original sources in v1. TXT and MD files are immediately normalized into retrieval docs.
+            </div>
+            <button className="secondary-action" disabled={saving || !file} onClick={upload} type="button">
+              {saving ? "Uploading..." : "Upload source file"}
+            </button>
+          </div>
+        </div>
+      </section>
+      <section className="surface">
+        <div className="section-head">
+          <div>
+            <h2>Stored Sources</h2>
+            <p>These files feed light RAG; hard rules still need to be approved into Brand Memory.</p>
+          </div>
+          <StatusPill>{sources.length} sources</StatusPill>
+        </div>
+        <div className="source-list">
+          {sources.length === 0 ? (
+            <p>No uploaded brand sources yet.</p>
+          ) : (
+            sources.map((source) => (
+              <div className="source-row" key={source.id}>
+                <div>
+                  <strong>{source.filename}</strong>
+                  <span>{source.source_path} · {source.normalized_doc || "no normalized doc yet"}</span>
+                </div>
+                <StatusPill tone={source.status.includes("pending") ? "amber" : "green"}>
+                  {source.status}
+                </StatusPill>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
     </section>
   );
 }
@@ -479,6 +698,7 @@ function DashboardView({ campaign, onCreate, busy, onApprove, onPublish }) {
   return (
     <section className="tab-stack">
       <BriefForm onCreate={onCreate} busy={busy} />
+      <AgentProgress campaign={campaign} busy={busy} />
       <CampaignSummary campaign={campaign} onApprove={onApprove} onPublish={onPublish} />
     </section>
   );
@@ -496,7 +716,21 @@ function TabContent({
   envConfig,
   onSaveEnv,
   envSaving,
+  sources,
+  onSaveTextSource,
+  onUploadFileSource,
+  intakeSaving,
 }) {
+  if (active === "intake") {
+    return (
+      <BrandIntakeView
+        sources={sources}
+        onSaveText={onSaveTextSource}
+        onUploadFile={onUploadFileSource}
+        saving={intakeSaving}
+      />
+    );
+  }
   if (active === "env") {
     return <EnvSetup envConfig={envConfig} onSave={onSaveEnv} saving={envSaving} />;
   }
@@ -561,23 +795,27 @@ export default function App() {
   const [active, setActive] = useState("brief");
   const [brand, setBrand] = useState(sampleBrand);
   const [campaigns, setCampaigns] = useState([sampleCampaign]);
+  const [sources, setSources] = useState([]);
   const [envConfig, setEnvConfig] = useState({ items: [] });
   const [busy, setBusy] = useState(false);
   const [envSaving, setEnvSaving] = useState(false);
+  const [intakeSaving, setIntakeSaving] = useState(false);
   const [apiStatus, setApiStatus] = useState("Using sample data until the backend responds.");
 
   const selectedCampaign = useMemo(() => campaigns[0], [campaigns]);
 
   async function refresh() {
     try {
-      const [brandMemory, campaignList, envStatus] = await Promise.all([
+      const [brandMemory, campaignList, envStatus, sourceList] = await Promise.all([
         api("/brand-memory"),
         api("/campaigns"),
         api("/env-config"),
+        api("/brand-sources"),
       ]);
       setBrand(brandMemory);
       setCampaigns(campaignList.length ? campaignList : [sampleCampaign]);
       setEnvConfig(envStatus);
+      setSources(sourceList);
       setApiStatus("Connected to FastAPI at localhost:8010.");
     } catch (error) {
       setApiStatus(`Backend offline or starting: ${error.message}`);
@@ -591,10 +829,15 @@ export default function App() {
   async function createCampaign(payload) {
     setBusy(true);
     try {
+      const startedAt = Date.now();
       const campaign = await api("/campaigns", {
         method: "POST",
         body: JSON.stringify(payload),
       });
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 450) {
+        await new Promise((resolve) => setTimeout(resolve, 450 - elapsed));
+      }
       setCampaigns([campaign, ...campaigns.filter((item) => item.id !== campaign.id)]);
       setApiStatus("Generated with backend mock agents.");
     } catch (error) {
@@ -650,6 +893,42 @@ export default function App() {
     }
   }
 
+  async function saveTextSource(payload) {
+    setIntakeSaving(true);
+    try {
+      const source = await api("/brand-sources/text", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setSources([source, ...sources.filter((item) => item.id !== source.id)]);
+      setApiStatus("Saved pasted brand source and normalized it for light RAG.");
+    } catch (error) {
+      setApiStatus(`Brand intake failed: ${error.message}`);
+    } finally {
+      setIntakeSaving(false);
+    }
+  }
+
+  async function uploadFileSource(payload) {
+    setIntakeSaving(true);
+    try {
+      const source = await api("/brand-sources/file", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      setSources([source, ...sources.filter((item) => item.id !== source.id)]);
+      setApiStatus(
+        source.status.includes("pending")
+          ? "PDF saved. Text extraction is pending in the lightweight MVP."
+          : "Uploaded source and normalized it for light RAG."
+      );
+    } catch (error) {
+      setApiStatus(`Upload failed: ${error.message}`);
+    } finally {
+      setIntakeSaving(false);
+    }
+  }
+
   return (
     <div className="app-shell">
       <Sidebar active={active} setActive={setActive} />
@@ -676,6 +955,10 @@ export default function App() {
           envConfig={envConfig}
           onSaveEnv={saveEnvConfig}
           envSaving={envSaving}
+          sources={sources}
+          onSaveTextSource={saveTextSource}
+          onUploadFileSource={uploadFileSource}
+          intakeSaving={intakeSaving}
         />
       </main>
       <RightRail brand={brand} campaign={selectedCampaign} apiStatus={apiStatus} />

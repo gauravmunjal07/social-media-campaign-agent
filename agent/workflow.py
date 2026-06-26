@@ -62,6 +62,48 @@ def create_campaign_kit(
         }
         for name in request.customer_names
     ]
+    agent_runs = [
+        {
+            "id": "planner",
+            "label": "Planner",
+            "channel": "shared",
+            "status": "complete",
+            "parallel_group": "plan",
+            "detail": "Campaign goal, offer, brand memory, and customer context assembled.",
+        },
+        {
+            "id": "instagram",
+            "label": "Instagram Agent",
+            "channel": "instagram",
+            "status": "complete",
+            "parallel_group": "content",
+            "detail": "Caption, fixed tags, hashtags, and alt text drafted.",
+        },
+        {
+            "id": "email",
+            "label": "Email Agent",
+            "channel": "email",
+            "status": "complete",
+            "parallel_group": "content",
+            "detail": f"{len(email_drafts)} personalized email drafts prepared.",
+        },
+        {
+            "id": "design",
+            "label": "Canva/Design Agent",
+            "channel": "design",
+            "status": "complete",
+            "parallel_group": "content",
+            "detail": "Editable Canva brief and image prompt prepared.",
+        },
+        {
+            "id": "review",
+            "label": "Review Agent",
+            "channel": "shared",
+            "status": "complete",
+            "parallel_group": "review",
+            "detail": "Quality gates checked before human approval.",
+        },
+    ]
 
     campaign = {
         "id": f"camp_{uuid.uuid4().hex[:8]}",
@@ -90,6 +132,7 @@ def create_campaign_kit(
             "template_urls": rules.get("canva_template_urls", []),
         },
         "review": review_campaign_with_nebius(caption, email_drafts, prompt_context, live_models),
+        "agent_runs": agent_runs,
         "approval": {"approved": False, "reviewer": None, "approved_at": None},
         "publisher_results": [],
     }
@@ -137,4 +180,3 @@ def approve_campaign(campaign: dict[str, Any], reviewer: str) -> dict[str, Any]:
         "approved_at": datetime.now(timezone.utc).isoformat(),
     }
     return updated
-

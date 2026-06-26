@@ -89,6 +89,19 @@ Frontend: http://localhost:5174
 python3 -m unittest discover tests
 ```
 
+## Brand Intake
+
+Use the **Brand Intake** tab when you do not already have structured JSON memory.
+
+- Paste raw brand notes, campaign instructions, tags, FAQs, testimonials, or product details.
+- Upload `.pdf`, `.txt`, or `.md` source files.
+- Originals are saved in `data/brand_sources/`.
+- Normalized retrieval docs are saved in `data/brand_docs/`.
+- Text and Markdown are ready for light RAG immediately.
+- PDFs are stored in v1, with text extraction marked pending until a PDF parser or live extraction step is enabled.
+
+Hard rules still belong in approved structured memory: required tags, banned claims, disclaimers, brand colors, fonts, and approval policy.
+
 ## Notebook
 
 Open:

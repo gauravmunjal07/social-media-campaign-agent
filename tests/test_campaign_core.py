@@ -67,6 +67,14 @@ class CampaignCoreTests(unittest.TestCase):
         self.assertEqual(len(campaign["email_drafts"]), 2)
         self.assertEqual(campaign["review"]["provider"], "nebius-mock")
         self.assertFalse(campaign["approval"]["approved"])
+        self.assertEqual(
+            {"instagram", "email", "design"},
+            {
+                run["id"]
+                for run in campaign["agent_runs"]
+                if run["parallel_group"] == "content"
+            },
+        )
 
     def test_publishers_refuse_unapproved_campaigns(self):
         campaign = {

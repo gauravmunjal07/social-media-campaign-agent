@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import threading
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -50,3 +52,104 @@ class CampaignStore:
             if os.path.exists(tmp_path):
                 os.unlink(tmp_path)
 
+
+class BrandSourceStore:
+    """Stores raw brand inputs and normalized text for lightweight retrieval."""
+
+    def __init__(self, data_dir: Path | str):
+        self.data_dir = Path(data_dir)
+        self.sources_dir = self.data_dir / "brand_sources"
+        self.docs_dir = self.data_dir / "brand_docs"
+
+    def list_sources(self) -> list[dict[str, Any]]:
+        self.sources_dir.mkdir(parents=True, exist_ok=True)
+        self.docs_dir.mkdir(parents=True, exist_ok=True)
+        sources = []
+        for path in sorted(self.sources_dir.iterdir(), key=lambda item: item.stat().st_mtime, reverse=True):
+            if not path.is_file():
+                continue
+            doc_path = self.docs_dir / f"{path.stem}.md"
+            sources.append(
+                {
+                    "id": path.stem,
+                    "filename": path.name,
+                    "source_path": str(path.relative_to(self.data_dir)),
+                    "normalized_doc": str(doc_path.relative_to(self.data_dir)) if doc_path.exists() else "",
+                    "kind": "pdf" if path.suffix.lower() == ".pdf" else "text",
+                    "status": "pdf_saved_extraction_pending"
+                    if path.suffix.lower() == ".pdf"
+                    else "ready_for_rag",
+                    "bytes": path.stat().st_size,
+                }
+            )
+        return sources
+
+    def save_text(self, title: str, text: str) -> dict[str, Any]:
+        clean_text = text.strip()
+        if not clean_text:
+            raise ValueError("Text source cannot be empty")
+
+        stem = self._unique_stem(title or "brand-notes")
+        source_path = self.sources_dir / f"{stem}.txt"
+        doc_path = self.docs_dir / f"{stem}.md"
+        self.sources_dir.mkdir(parents=True, exist_ok=True)
+        self.docs_dir.mkdir(parents=True, exist_ok=True)
+        source_path.write_text(clean_text)
+        doc_path.write_text(self._to_markdown(title or "Brand notes", clean_text))
+        return self._source_record(source_path, doc_path, "ready_for_rag")
+
+    def save_file(self, filename: str, content_type: str, data: bytes) -> dict[str, Any]:
+        if not data:
+            raise ValueError("Uploaded file cannot be empty")
+
+        suffix = Path(filename).suffix.lower()
+        if suffix not in {".pdf", ".txt", ".md"}:
+            raise ValueError("Upload a PDF, TXT, or MD file")
+
+        stem = self._unique_stem(Path(filename).stem or "brand-source")
+        source_path = self.sources_dir / f"{stem}{suffix}"
+        doc_path = self.docs_dir / f"{stem}.md"
+        self.sources_dir.mkdir(parents=True, exist_ok=True)
+        self.docs_dir.mkdir(parents=True, exist_ok=True)
+        source_path.write_bytes(data)
+
+        if suffix == ".pdf":
+            doc_path.write_text(
+                "\n".join(
+                    [
+                        f"# {Path(filename).name}",
+                        "",
+                        "PDF saved as a raw brand source.",
+                        "",
+                        "Extraction is intentionally pending in the lightweight MVP. Add a PDF parser",
+                        "or a live model extraction step to turn this file into retrieval text.",
+                        "",
+                        f"Content type: {content_type or 'application/pdf'}",
+                    ]
+                )
+            )
+            return self._source_record(source_path, doc_path, "pdf_saved_extraction_pending")
+
+        text = data.decode("utf-8", errors="replace").strip()
+        doc_path.write_text(self._to_markdown(Path(filename).stem, text))
+        return self._source_record(source_path, doc_path, "ready_for_rag")
+
+    def _source_record(self, source_path: Path, doc_path: Path, status: str) -> dict[str, Any]:
+        return {
+            "id": source_path.stem,
+            "filename": source_path.name,
+            "source_path": str(source_path.relative_to(self.data_dir)),
+            "normalized_doc": str(doc_path.relative_to(self.data_dir)),
+            "kind": "pdf" if source_path.suffix.lower() == ".pdf" else "text",
+            "status": status,
+            "bytes": source_path.stat().st_size,
+        }
+
+    def _unique_stem(self, name: str) -> str:
+        slug = re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower() or "brand-source"
+        return f"{slug}-{uuid.uuid4().hex[:8]}"
+
+    @staticmethod
+    def _to_markdown(title: str, text: str) -> str:
+        heading = title.strip() or "Brand source"
+        return f"# {heading}\n\n{text.strip()}\n"
