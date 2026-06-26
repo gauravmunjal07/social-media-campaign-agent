@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from agent.memory import BrandMemoryStore
 from agent.publishers import EmailPublisher, InstagramPublisher, ManualPublisher
 from agent.workflow import CampaignRequest, approve_campaign, create_campaign_kit
+from backend.env_config import EnvConfigStore
 from backend.storage import CampaignStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +24,7 @@ DATA_DIR = ROOT / "data"
 
 brand_store = BrandMemoryStore(DATA_DIR)
 campaign_store = CampaignStore(DATA_DIR)
+env_store = EnvConfigStore(ROOT)
 
 app = FastAPI(
     title="Social + Email Campaign Agent API",
@@ -55,9 +57,23 @@ class PublishRequest(BaseModel):
     channel: str = "manual"
 
 
+class EnvConfigUpdate(BaseModel):
+    values: dict[str, str]
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/env-config")
+def get_env_config() -> dict[str, list[dict[str, str | bool]]]:
+    return env_store.status()
+
+
+@app.post("/env-config")
+def save_env_config(body: EnvConfigUpdate) -> dict[str, list[dict[str, str | bool]]]:
+    return env_store.save(body.values)
 
 
 @app.get("/brand-memory")

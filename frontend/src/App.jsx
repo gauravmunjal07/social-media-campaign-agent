@@ -87,6 +87,7 @@ function StatusPill({ children, tone = "neutral" }) {
 function Sidebar({ active, setActive }) {
   const items = [
     ["brief", "Campaign Brief"],
+    ["env", "Env Setup"],
     ["review", "Review Queue"],
     ["brand", "Brand Memory"],
     ["canva", "Canva Design"],
@@ -113,6 +114,82 @@ function Sidebar({ active, setActive }) {
         <span>Manual review first. Publisher plugs stay dry-run.</span>
       </div>
     </aside>
+  );
+}
+
+function EnvSetup({ envConfig, onSave, saving }) {
+  const [values, setValues] = useState({});
+  const items = envConfig?.items ?? [];
+  const groups = [
+    ["Model keys", ["OPENAI_API_KEY", "NEBIUS_API_KEY"]],
+    ["LangSmith", ["LANGSMITH_API_KEY", "LANGSMITH_TRACING", "LANGSMITH_PROJECT"]],
+    ["Design + publishers", [
+      "CANVA_ACCESS_TOKEN",
+      "META_ACCESS_TOKEN",
+      "META_INSTAGRAM_ACCOUNT_ID",
+      "SENDGRID_API_KEY",
+      "MAILCHIMP_API_KEY",
+      "MAILCHIMP_SERVER_PREFIX",
+      "MAILCHIMP_AUDIENCE_ID",
+    ]],
+  ];
+
+  function updateValue(key, value) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function save() {
+    const cleanValues = Object.fromEntries(
+      Object.entries(values).filter(([, value]) => value.trim() !== "")
+    );
+    onSave(cleanValues);
+    setValues({});
+  }
+
+  return (
+    <section className="surface env-surface">
+      <div className="section-head">
+        <div>
+          <h2>Env Setup</h2>
+          <p>Save local tokens and runtime configuration into the gitignored `.env` file.</p>
+        </div>
+        <StatusPill tone="amber">local only</StatusPill>
+      </div>
+      <div className="env-warning">
+        Values are never returned in plaintext after saving. The backend only sends masked status back
+        to the UI. Keep real tokens out of git.
+      </div>
+      {groups.map(([title, keys]) => (
+        <div className="env-group" key={title}>
+          <h3>{title}</h3>
+          <div className="env-grid">
+            {keys.map((key) => {
+              const item = items.find((entry) => entry.key === key);
+              return (
+                <label className="env-field" key={key}>
+                  <span>
+                    {key}
+                    <StatusPill tone={item?.configured ? "green" : "neutral"}>
+                      {item?.configured ? `saved ${item.value}` : "missing"}
+                    </StatusPill>
+                  </span>
+                  <input
+                    autoComplete="off"
+                    placeholder={item?.configured ? "Leave blank to keep saved value" : "Paste value"}
+                    type={key.includes("TRACING") || key.includes("PROJECT") ? "text" : "password"}
+                    value={values[key] ?? ""}
+                    onChange={(event) => updateValue(key, event.target.value)}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <button className="primary-action" disabled={saving} onClick={save} type="button">
+        {saving ? "Saving..." : "Save to local .env"}
+      </button>
+    </section>
   );
 }
 
@@ -261,19 +338,23 @@ export default function App() {
   const [active, setActive] = useState("brief");
   const [brand, setBrand] = useState(sampleBrand);
   const [campaigns, setCampaigns] = useState([sampleCampaign]);
+  const [envConfig, setEnvConfig] = useState({ items: [] });
   const [busy, setBusy] = useState(false);
+  const [envSaving, setEnvSaving] = useState(false);
   const [apiStatus, setApiStatus] = useState("Using sample data until the backend responds.");
 
   const selectedCampaign = useMemo(() => campaigns[0], [campaigns]);
 
   async function refresh() {
     try {
-      const [brandMemory, campaignList] = await Promise.all([
+      const [brandMemory, campaignList, envStatus] = await Promise.all([
         api("/brand-memory"),
         api("/campaigns"),
+        api("/env-config"),
       ]);
       setBrand(brandMemory);
       setCampaigns(campaignList.length ? campaignList : [sampleCampaign]);
+      setEnvConfig(envStatus);
       setApiStatus("Connected to FastAPI at localhost:8010.");
     } catch (error) {
       setApiStatus(`Backend offline or starting: ${error.message}`);
@@ -326,6 +407,26 @@ export default function App() {
     }
   }
 
+  async function saveEnvConfig(values) {
+    if (Object.keys(values).length === 0) {
+      setApiStatus("No env values entered. Existing .env values were left unchanged.");
+      return;
+    }
+    setEnvSaving(true);
+    try {
+      const status = await api("/env-config", {
+        method: "POST",
+        body: JSON.stringify({ values }),
+      });
+      setEnvConfig(status);
+      setApiStatus("Saved local .env values. Restart live model calls if a provider requires fresh process env.");
+    } catch (error) {
+      setApiStatus(`Env save failed: ${error.message}`);
+    } finally {
+      setEnvSaving(false);
+    }
+  }
+
   return (
     <div className="app-shell">
       <Sidebar active={active} setActive={setActive} />
@@ -340,12 +441,18 @@ export default function App() {
             <StatusPill tone="green">human reviewed</StatusPill>
           </div>
         </header>
-        <BriefForm onCreate={createCampaign} busy={busy} />
-        <CampaignPreview
-          campaign={selectedCampaign}
-          onApprove={approveSelected}
-          onPublish={publishSelected}
-        />
+        {active === "env" ? (
+          <EnvSetup envConfig={envConfig} onSave={saveEnvConfig} saving={envSaving} />
+        ) : (
+          <>
+            <BriefForm onCreate={createCampaign} busy={busy} />
+            <CampaignPreview
+              campaign={selectedCampaign}
+              onApprove={approveSelected}
+              onPublish={publishSelected}
+            />
+          </>
+        )}
       </main>
       <RightRail brand={brand} campaign={selectedCampaign} apiStatus={apiStatus} />
     </div>

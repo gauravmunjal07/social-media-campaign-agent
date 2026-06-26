@@ -60,6 +60,11 @@ The project runs in mock mode without API keys. Add tokens later when you want l
 - `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=social-media-agent` for tracing.
 - Future plugs: Canva, Meta/Instagram, SendGrid, or Mailchimp credentials.
 
+You can add these values two ways:
+
+1. Copy `.env.example` to `.env` and edit it manually.
+2. Open the app, go to **Env Setup**, paste values, and save. The backend writes them to the local gitignored `.env` file and returns only masked status to the UI.
+
 ## Run Backend
 
 ```bash
@@ -108,4 +113,3 @@ The notebook explains:
 - The owner must approve before any publish/send plug can run.
 - Instagram and email adapters are dry-run in v1.
 - Canva is a design handoff/API-ready adapter, not the source of campaign truth.
-

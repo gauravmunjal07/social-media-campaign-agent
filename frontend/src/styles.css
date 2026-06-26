@@ -344,6 +344,40 @@ pre {
   padding-top: 16px;
 }
 
+.env-surface {
+  display: grid;
+  gap: 16px;
+}
+
+.env-warning {
+  border: 1px solid #f3d28d;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #755110;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.env-group {
+  display: grid;
+  gap: 10px;
+}
+
+.env-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.env-field > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
 .right-rail {
   border-top: 0;
   border-right: 0;
@@ -425,6 +459,7 @@ ul {
 
   .form-grid,
   .asset-grid,
+  .env-grid,
   .right-rail {
     grid-template-columns: 1fr;
   }
