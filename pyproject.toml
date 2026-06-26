@@ -1,0 +1,22 @@
+[project]
+name = "social-media-campaign-agent"
+version = "0.1.0"
+description = "Human-reviewed social and email campaign agent with LangGraph, MCP, Canva handoff, Nebius review, and LangSmith observability."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "uvicorn>=0.32",
+    "pydantic>=2.10",
+    "python-dotenv>=1.2",
+    "ipykernel>=7.3",
+    "langchain>=1.0,<2.0",
+    "langchain-core>=1.0,<2.0",
+    "langchain-openai>=1.3",
+    "langgraph>=1.0,<2.0",
+    "langsmith>=0.3",
+    "mcp>=1.2",
+]
+
+[tool.uv]
+package = false

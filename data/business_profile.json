@@ -1,0 +1,15 @@
+{
+  "business_name": "Bright Bites Bakery",
+  "website": "https://example.com",
+  "audience": "Denver families, office managers, and local event planners",
+  "offers": [
+    "custom cakes",
+    "breakfast catering",
+    "seasonal pastry boxes"
+  ],
+  "location": "Denver, CO",
+  "social_handles": {
+    "instagram": "@brightbites"
+  }
+}
+

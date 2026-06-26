@@ -1,0 +1,111 @@
+# Social + Email Campaign Agent
+
+A lightweight Week 3 project that helps a small business owner create a human-reviewed campaign package: Instagram-ready post copy, personalized customer emails, a Canva-ready design brief, automated review notes, and dry-run publisher plugs.
+
+The app is intentionally safe: it can draft, review, save, and export. It cannot post or send until a human approves, and v1 keeps Instagram/email integrations in dry-run mode.
+
+![Dashboard concept](assets/design-reference/campaign-agent-dashboard-concept.png)
+
+## What It Demonstrates
+
+- **Agentic workflow:** LangGraph-style orchestration, state, tool use, review, and human approval.
+- **Persistent memory:** structured JSON brand memory that survives restarts.
+- **Light RAG:** optional retrieval from longer brand docs and past campaign notes.
+- **Skills:** reusable procedural instructions for Instagram, email, Canva briefs, and review.
+- **MCP layer:** intent-oriented tools over the local app.
+- **Observability:** LangSmith-ready tracing/eval hooks.
+- **Nebius Token Factory:** used as the independent review-agent provider when configured.
+
+## AI Tech Stack
+
+| Layer | Choice | Purpose |
+| --- | --- | --- |
+| Workflow | LangGraph | Orchestrates campaign state, branches, review, and approval. |
+| Agent helpers | LangChain / `create_agent` ready | Specialist agents for social, email, visual brief, and review. |
+| Review model | Nebius Token Factory | Independent review/eval model call. Mocked unless `NEBIUS_API_KEY` is set. |
+| Drafting model | OpenAI-compatible provider | Optional live drafting model; mock mode works without keys. |
+| Observability | LangSmith | Traces and basic evals. |
+| Backend | FastAPI | JSON-backed app API. |
+| Frontend | React + Vite | Owner review workspace. |
+| MCP | FastMCP | Intent tools for AI clients. |
+| Design | Canva adapter | Manual/dry-run v1, API-ready later. |
+
+## Project Layout
+
+```text
+.
+├── agent/                       # Campaign memory, workflow, publishers, retrieval
+├── backend/                     # FastAPI app and JSON campaign store
+├── data/                        # Persistent brand memory, customers, campaigns, docs
+├── frontend/                    # React owner review app
+├── mcp_server/                  # FastMCP intent layer
+├── notebooks/                   # Visual notebook walkthrough
+├── skills/                      # Procedural memory for specialist agents
+├── tests/                       # Unit tests
+├── .env.example                 # Keys and live-mode switches
+└── README.md
+```
+
+## Setup
+
+```bash
+uv sync
+cp .env.example .env
+```
+
+The project runs in mock mode without API keys. Add tokens later when you want live model/provider calls:
+
+- `NEBIUS_API_KEY` for the review agent.
+- `OPENAI_API_KEY` for optional live drafting.
+- `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=social-media-agent` for tracing.
+- Future plugs: Canva, Meta/Instagram, SendGrid, or Mailchimp credentials.
+
+## Run Backend
+
+```bash
+uv run uvicorn backend.main:app --reload --port 8010
+```
+
+API docs: http://localhost:8010/docs
+
+## Run Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend: http://localhost:5174
+
+## Run Tests
+
+```bash
+python3 -m unittest discover tests
+```
+
+## Notebook
+
+Open:
+
+```text
+notebooks/social_email_campaign_agent.ipynb
+```
+
+The notebook explains:
+
+- the one-liner and agent framework
+- LangGraph orchestration
+- tools, resources, prompts, state, memory, and skills
+- where MCP fits
+- how Nebius review and LangSmith evals fit
+- why structured memory and light RAG are separate
+
+## V1 Safety Rules
+
+- Structured brand rules are always injected; vector retrieval is never the only source for required tags or banned claims.
+- The Nebius review agent must pass before owner approval.
+- The owner must approve before any publish/send plug can run.
+- Instagram and email adapters are dry-run in v1.
+- Canva is a design handoff/API-ready adapter, not the source of campaign truth.
+

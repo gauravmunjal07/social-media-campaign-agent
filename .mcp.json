@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "social-media-campaign-agent": {
+      "command": "uv",
+      "args": ["run", "python", "mcp_server/mcp_server.py"]
+    }
+  }
+}
