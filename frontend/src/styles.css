@@ -195,6 +195,11 @@ p {
   padding: 18px;
 }
 
+.tab-stack {
+  display: grid;
+  gap: 18px;
+}
+
 .section-head {
   display: flex;
   justify-content: space-between;
@@ -344,6 +349,108 @@ pre {
   padding-top: 16px;
 }
 
+.compact-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.summary-surface {
+  box-shadow: none;
+}
+
+.summary-grid,
+.info-grid,
+.eval-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.summary-grid > div,
+.info-grid > div,
+.eval-card,
+.queue-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfb;
+  padding: 14px;
+}
+
+.summary-grid p,
+.info-grid p {
+  margin-top: 6px;
+}
+
+.queue-list {
+  display: grid;
+  gap: 10px;
+}
+
+.queue-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.queue-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.queue-row span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tab-surface {
+  min-height: 320px;
+}
+
+dl {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+dd {
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+
+.eval-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.eval-card span {
+  color: var(--muted);
+}
+
+.eval-card strong {
+  color: var(--green);
+}
+
+.review-findings {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.review-findings p {
+  border-left: 3px solid var(--teal);
+  padding-left: 10px;
+}
+
 .env-surface {
   display: grid;
   gap: 16px;
@@ -459,6 +566,9 @@ ul {
 
   .form-grid,
   .asset-grid,
+  .summary-grid,
+  .info-grid,
+  .eval-grid,
   .env-grid,
   .right-rail {
     grid-template-columns: 1fr;
