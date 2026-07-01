@@ -356,6 +356,26 @@ pre {
   line-height: 1.45;
 }
 
+.generated-image {
+  display: grid;
+  gap: 10px;
+}
+
+.generated-image img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f1f5f3;
+}
+
+.generated-image a {
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .approval-bar {
   border-top: 1px solid var(--line);
   margin-top: 16px;

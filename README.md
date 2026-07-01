@@ -1,6 +1,6 @@
 # Social + Email Campaign Agent
 
-A lightweight Week 3 project that helps a small business owner create a human-reviewed campaign package: Instagram-ready post copy, personalized customer emails, a visual design brief, automated review notes, and dry-run publisher plugs.
+A lightweight Week 3 project that helps a small business owner create a human-reviewed campaign package: Instagram-ready post copy, personalized customer emails, generated visual assets, automated review notes, and dry-run publisher plugs.
 
 The app is intentionally safe: it can draft, review, save, and export. It cannot post or send until a human approves, and v1 keeps Instagram/email integrations in dry-run mode.
 
@@ -24,6 +24,7 @@ The app is intentionally safe: it can draft, review, save, and export. It cannot
 | Agent helpers | LangChain / `create_agent` ready | Specialist agents for social, email, visual brief, and review. |
 | Review model | Nebius Token Factory | Independent review/eval model call. Mocked unless `NEBIUS_API_KEY` is set. |
 | Drafting model | OpenAI-compatible provider | Optional live drafting model; mock mode works without keys. |
+| Image generation | OpenAI Images | Generates local PNG assets from the visual design prompt. |
 | Observability | LangSmith | Traces and basic evals. |
 | Backend | FastAPI | JSON-backed app API. |
 | Frontend | React + Vite | Owner review workspace. |
@@ -55,7 +56,7 @@ cp .env.example .env
 
 The project runs in mock mode without API keys. Add tokens later when you want live model/provider calls:
 
-- `OPENAI_API_KEY` and optional `OPENAI_MODEL` for live drafting and brand-memory extraction.
+- `OPENAI_API_KEY`, optional `OPENAI_MODEL`, optional `OPENAI_IMAGE_MODEL`, and optional `OPENAI_IMAGE_SIZE` for live drafting, brand-memory extraction, and image generation.
 - `NEBIUS_API_KEY`, optional `NEBIUS_BASE_URL`, and optional `NEBIUS_MODEL` for the independent review agent.
 - `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=social-media-agent` for tracing.
 - Future plugs: Meta/Instagram, SendGrid, or Mailchimp credentials.

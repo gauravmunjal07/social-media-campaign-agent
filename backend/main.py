@@ -13,6 +13,8 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from agent.image_generation import generate_campaign_image
 from pydantic import BaseModel
 
 from agent.live_models import propose_brand_memory_from_text
@@ -24,6 +26,7 @@ from backend.storage import BrandSourceStore, CampaignStore
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+GENERATED_ASSETS_DIR = DATA_DIR / "generated_assets"
 
 load_dotenv(ROOT / ".env")
 
@@ -44,6 +47,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+GENERATED_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/generated-assets", StaticFiles(directory=GENERATED_ASSETS_DIR), name="generated-assets")
 
 
 class CampaignCreate(BaseModel):
@@ -183,6 +188,23 @@ def approve(campaign_id: str, body: ApprovalRequest) -> dict[str, Any]:
     except KeyError:
         raise HTTPException(status_code=404, detail="Campaign not found")
     return campaign_store.save_campaign(approve_campaign(campaign, body.reviewer))
+
+
+@app.post("/campaigns/{campaign_id}/generate-image")
+def generate_image(campaign_id: str) -> dict[str, Any]:
+    try:
+        campaign = campaign_store.get_campaign(campaign_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    try:
+        asset = generate_campaign_image(campaign, GENERATED_ASSETS_DIR)
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Image generation failed: {error.__class__.__name__}")
+
+    campaign["generated_assets"] = [asset, *campaign.get("generated_assets", [])]
+    campaign_store.save_campaign(campaign)
+    return asset
 
 
 @app.post("/campaigns/{campaign_id}/publish")

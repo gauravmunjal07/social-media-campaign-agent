@@ -92,7 +92,15 @@ function EnvSetup({ envConfig, onSave, saving }) {
   const [values, setValues] = useState({});
   const items = envConfig?.items ?? [];
   const groups = [
-    ["Model keys", ["OPENAI_API_KEY", "OPENAI_MODEL", "NEBIUS_API_KEY", "NEBIUS_BASE_URL", "NEBIUS_MODEL"]],
+    ["Model keys", [
+      "OPENAI_API_KEY",
+      "OPENAI_MODEL",
+      "OPENAI_IMAGE_MODEL",
+      "OPENAI_IMAGE_SIZE",
+      "NEBIUS_API_KEY",
+      "NEBIUS_BASE_URL",
+      "NEBIUS_MODEL",
+    ]],
     ["LangSmith", ["LANGSMITH_API_KEY", "LANGSMITH_TRACING", "LANGSMITH_PROJECT"]],
     ["Design + publishers", [
       "META_ACCESS_TOKEN",
@@ -343,8 +351,9 @@ function AgentProgress({ campaign, busy }) {
   );
 }
 
-function CampaignPreview({ campaign, onApprove, onPublish }) {
+function CampaignPreview({ campaign, onApprove, onPublish, onGenerateImage, imageBusy }) {
   if (!campaign) return null;
+  const latestImage = campaign.generated_assets?.[0];
   return (
     <section className="surface campaign-preview">
       <div className="section-head">
@@ -378,9 +387,24 @@ function CampaignPreview({ campaign, onApprove, onPublish }) {
           <h3>Visual Design Brief</h3>
           <p>{campaign.visual_brief.design_direction}</p>
           <div className="prompt-box">{campaign.visual_brief.image_prompt}</div>
+          {latestImage ? (
+            <div className="generated-image">
+              <img alt={campaign.social_post.alt_text || "Generated campaign visual"} src={`${API}${latestImage.url}`} />
+              <a href={`${API}${latestImage.url}`} rel="noreferrer" target="_blank">
+                Open generated image
+              </a>
+            </div>
+          ) : (
+            <EmptyState title="No generated image yet">
+              Generate a draft visual asset from this image prompt.
+            </EmptyState>
+          )}
         </article>
       </div>
       <div className="approval-bar">
+        <button className="primary-action" disabled={imageBusy} onClick={onGenerateImage} type="button">
+          {imageBusy ? "Generating image..." : "Generate image"}
+        </button>
         <button className="secondary-action" onClick={onApprove} type="button">
           Approve
         </button>
@@ -398,7 +422,7 @@ function CampaignPreview({ campaign, onApprove, onPublish }) {
   );
 }
 
-function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) {
+function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish, onGenerateImage, imageBusy }) {
   return (
     <section className="tab-stack">
       <section className="surface">
@@ -429,7 +453,13 @@ function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) 
           )}
         </div>
       </section>
-      <CampaignPreview campaign={selectedCampaign} onApprove={onApprove} onPublish={onPublish} />
+      <CampaignPreview
+        campaign={selectedCampaign}
+        onApprove={onApprove}
+        onGenerateImage={onGenerateImage}
+        onPublish={onPublish}
+        imageBusy={imageBusy}
+      />
     </section>
   );
 }
@@ -748,6 +778,8 @@ function TabContent({
   busy,
   onApprove,
   onPublish,
+  onGenerateImage,
+  imageBusy,
   envConfig,
   onSaveEnv,
   envSaving,
@@ -785,7 +817,9 @@ function TabContent({
         campaigns={campaigns}
         selectedCampaign={selectedCampaign}
         onApprove={onApprove}
+        onGenerateImage={onGenerateImage}
         onPublish={onPublish}
+        imageBusy={imageBusy}
       />
     );
   }
@@ -857,6 +891,7 @@ export default function App() {
   const [intakeSaving, setIntakeSaving] = useState(false);
   const [memoryProposing, setMemoryProposing] = useState(false);
   const [memoryApplying, setMemoryApplying] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   const [apiStatus, setApiStatus] = useState("Connecting to FastAPI at localhost:8010.");
 
   const selectedCampaign = useMemo(() => campaigns[0], [campaigns]);
@@ -935,6 +970,26 @@ export default function App() {
       setApiStatus(result.message);
     } catch (error) {
       setApiStatus(`Publisher blocked: ${error.message}`);
+    }
+  }
+
+  async function generateSelectedImage() {
+    if (!selectedCampaign) {
+      setApiStatus("Generate a campaign before generating an image.");
+      return;
+    }
+    setImageBusy(true);
+    try {
+      const asset = await api(`/campaigns/${selectedCampaign.id}/generate-image`, {
+        method: "POST",
+      });
+      const campaignList = await api("/campaigns");
+      setCampaigns(campaignList);
+      setApiStatus(`Generated image asset ${asset.filename}.`);
+    } catch (error) {
+      setApiStatus(`Image generation failed: ${error.message}`);
+    } finally {
+      setImageBusy(false);
     }
   }
 
@@ -1053,6 +1108,8 @@ export default function App() {
           busy={busy}
           onApprove={approveSelected}
           onPublish={publishSelected}
+          onGenerateImage={generateSelectedImage}
+          imageBusy={imageBusy}
           envConfig={envConfig}
           onSaveEnv={saveEnvConfig}
           envSaving={envSaving}
