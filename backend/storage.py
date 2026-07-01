@@ -114,21 +114,18 @@ class BrandSourceStore:
         source_path.write_bytes(data)
 
         if suffix == ".pdf":
+            extracted_text = self._extract_pdf_text(source_path)
+            if extracted_text.strip():
+                doc_path.write_text(self._to_markdown(Path(filename).name, extracted_text))
+                return self._source_record(source_path, doc_path, "ready_for_rag")
             doc_path.write_text(
-                "\n".join(
-                    [
-                        f"# {Path(filename).name}",
-                        "",
-                        "PDF saved as a raw brand source.",
-                        "",
-                        "Extraction is intentionally pending in the lightweight MVP. Add a PDF parser",
-                        "or a live model extraction step to turn this file into retrieval text.",
-                        "",
-                        f"Content type: {content_type or 'application/pdf'}",
-                    ]
+                self._to_markdown(
+                    Path(filename).name,
+                    "PDF saved, but no extractable text was found. If this is a scanned PDF, "
+                    "run OCR or paste the brand text into Brand Intake.",
                 )
             )
-            return self._source_record(source_path, doc_path, "pdf_saved_extraction_pending")
+            return self._source_record(source_path, doc_path, "pdf_no_extractable_text")
 
         text = data.decode("utf-8", errors="replace").strip()
         doc_path.write_text(self._to_markdown(Path(filename).stem, text))
@@ -148,6 +145,33 @@ class BrandSourceStore:
     def _unique_stem(self, name: str) -> str:
         slug = re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower() or "brand-source"
         return f"{slug}-{uuid.uuid4().hex[:8]}"
+
+    def combined_docs_text(self, limit_chars: int = 30000) -> str:
+        self.docs_dir.mkdir(parents=True, exist_ok=True)
+        chunks = []
+        total = 0
+        for path in sorted(self.docs_dir.glob("*.md")):
+            text = path.read_text()
+            if not text.strip():
+                continue
+            remaining = limit_chars - total
+            if remaining <= 0:
+                break
+            excerpt = text[:remaining]
+            chunks.append(f"## Source: {path.name}\n\n{excerpt}")
+            total += len(excerpt)
+        return "\n\n".join(chunks)
+
+    @staticmethod
+    def _extract_pdf_text(path: Path) -> str:
+        try:
+            from pypdf import PdfReader
+
+            reader = PdfReader(str(path))
+            pages = [page.extract_text() or "" for page in reader.pages]
+        except Exception:
+            return ""
+        return "\n\n".join(page.strip() for page in pages if page.strip())
 
     @staticmethod
     def _to_markdown(title: str, text: str) -> str:

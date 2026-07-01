@@ -92,7 +92,7 @@ function EnvSetup({ envConfig, onSave, saving }) {
   const [values, setValues] = useState({});
   const items = envConfig?.items ?? [];
   const groups = [
-    ["Model keys", ["OPENAI_API_KEY", "NEBIUS_API_KEY"]],
+    ["Model keys", ["OPENAI_API_KEY", "OPENAI_MODEL", "NEBIUS_API_KEY", "NEBIUS_BASE_URL", "NEBIUS_MODEL"]],
     ["LangSmith", ["LANGSMITH_API_KEY", "LANGSMITH_TRACING", "LANGSMITH_PROJECT"]],
     ["Design + publishers", [
       "CANVA_ACCESS_TOKEN",
@@ -213,7 +213,7 @@ function BriefForm({ onCreate, busy }) {
             offer,
             customer_names: customers.split(",").map((name) => name.trim()).filter(Boolean),
             channel: "instagram",
-            live_models: false,
+            live_models: true,
           })
         }
         type="button"
@@ -435,7 +435,17 @@ function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) 
   );
 }
 
-function BrandIntakeView({ sources, onSaveText, onUploadFile, saving }) {
+function BrandIntakeView({
+  sources,
+  proposal,
+  onSaveText,
+  onUploadFile,
+  onProposeMemory,
+  onApplyMemory,
+  saving,
+  proposing,
+  applying,
+}) {
   const [title, setTitle] = useState("Brand guidelines");
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
@@ -509,7 +519,7 @@ function BrandIntakeView({ sources, onSaveText, onUploadFile, saving }) {
         <div className="section-head">
           <div>
             <h2>Stored Sources</h2>
-            <p>These files feed light RAG; hard rules still need to be approved into Brand Memory.</p>
+            <p>These files feed light RAG and can be extracted into structured Brand Memory.</p>
           </div>
           <StatusPill>{sources.length} sources</StatusPill>
         </div>
@@ -530,6 +540,57 @@ function BrandIntakeView({ sources, onSaveText, onUploadFile, saving }) {
             ))
           )}
         </div>
+        <div className="approval-bar compact-actions">
+          <button
+            className="secondary-action"
+            disabled={proposing || sources.length === 0}
+            onClick={onProposeMemory}
+            type="button"
+          >
+            {proposing ? "Extracting..." : "Extract brand memory"}
+          </button>
+        </div>
+      </section>
+      <section className="surface">
+        <div className="section-head">
+          <div>
+            <h2>Memory Proposal</h2>
+            <p>Review the extracted facts and rules before applying them to campaign generation.</p>
+          </div>
+          <StatusPill tone={proposal ? "amber" : "neutral"}>
+            {proposal ? `${Math.round((proposal.confidence ?? 0) * 100)}% confidence` : "none"}
+          </StatusPill>
+        </div>
+        {proposal ? (
+          <>
+            <div className="proposal-grid">
+              <div className="proposal-panel">
+                <h3>Business Profile</h3>
+                <pre>{JSON.stringify(proposal.business_profile, null, 2)}</pre>
+              </div>
+              <div className="proposal-panel">
+                <h3>Brand Rules</h3>
+                <pre>{JSON.stringify(proposal.brand_rules, null, 2)}</pre>
+              </div>
+            </div>
+            {proposal.notes?.length ? (
+              <div className="review-findings">
+                {proposal.notes.map((note) => (
+                  <p key={note}>{note}</p>
+                ))}
+              </div>
+            ) : null}
+            <div className="approval-bar compact-actions">
+              <button className="primary-action" disabled={applying} onClick={() => onApplyMemory(proposal)} type="button">
+                {applying ? "Applying..." : "Apply to Brand Memory"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <EmptyState title="No proposal yet">
+            Upload or paste brand context, then extract a structured memory proposal.
+          </EmptyState>
+        )}
       </section>
     </section>
   );
@@ -692,17 +753,27 @@ function TabContent({
   onSaveEnv,
   envSaving,
   sources,
+  memoryProposal,
   onSaveTextSource,
   onUploadFileSource,
+  onProposeMemory,
+  onApplyMemory,
   intakeSaving,
+  memoryProposing,
+  memoryApplying,
 }) {
   if (active === "intake") {
     return (
       <BrandIntakeView
         sources={sources}
+        proposal={memoryProposal}
         onSaveText={onSaveTextSource}
         onUploadFile={onUploadFileSource}
+        onProposeMemory={onProposeMemory}
+        onApplyMemory={onApplyMemory}
         saving={intakeSaving}
+        proposing={memoryProposing}
+        applying={memoryApplying}
       />
     );
   }
@@ -780,10 +851,13 @@ export default function App() {
   const [brand, setBrand] = useState(emptyBrand);
   const [campaigns, setCampaigns] = useState([]);
   const [sources, setSources] = useState([]);
+  const [memoryProposal, setMemoryProposal] = useState(null);
   const [envConfig, setEnvConfig] = useState({ items: [] });
   const [busy, setBusy] = useState(false);
   const [envSaving, setEnvSaving] = useState(false);
   const [intakeSaving, setIntakeSaving] = useState(false);
+  const [memoryProposing, setMemoryProposing] = useState(false);
+  const [memoryApplying, setMemoryApplying] = useState(false);
   const [apiStatus, setApiStatus] = useState("Connecting to FastAPI at localhost:8010.");
 
   const selectedCampaign = useMemo(() => campaigns[0], [campaigns]);
@@ -921,6 +995,42 @@ export default function App() {
     }
   }
 
+  async function proposeMemory() {
+    setMemoryProposing(true);
+    try {
+      const proposal = await api("/brand-memory/propose", {
+        method: "POST",
+        body: JSON.stringify({ live_models: true }),
+      });
+      setMemoryProposal(proposal);
+      setApiStatus("Extracted a structured brand memory proposal from uploaded sources.");
+    } catch (error) {
+      setApiStatus(`Brand memory extraction failed: ${error.message}`);
+    } finally {
+      setMemoryProposing(false);
+    }
+  }
+
+  async function applyMemory(proposal) {
+    setMemoryApplying(true);
+    try {
+      const brandMemory = await api("/brand-memory", {
+        method: "POST",
+        body: JSON.stringify({
+          business_profile: proposal.business_profile,
+          brand_rules: proposal.brand_rules,
+        }),
+      });
+      setBrand(brandMemory);
+      setMemoryProposal(null);
+      setApiStatus("Applied approved brand memory. Future campaign generations will use it.");
+    } catch (error) {
+      setApiStatus(`Brand memory apply failed: ${error.message}`);
+    } finally {
+      setMemoryApplying(false);
+    }
+  }
+
   return (
     <div className="app-shell">
       <Sidebar active={active} setActive={setActive} />
@@ -948,9 +1058,14 @@ export default function App() {
           onSaveEnv={saveEnvConfig}
           envSaving={envSaving}
           sources={sources}
+          memoryProposal={memoryProposal}
           onSaveTextSource={saveTextSource}
           onUploadFileSource={uploadFileSource}
+          onProposeMemory={proposeMemory}
+          onApplyMemory={applyMemory}
           intakeSaving={intakeSaving}
+          memoryProposing={memoryProposing}
+          memoryApplying={memoryApplying}
         />
       </main>
       <RightRail brand={brand} campaign={selectedCampaign} apiStatus={apiStatus} />

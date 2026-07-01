@@ -43,10 +43,25 @@ class EnvConfigStore:
         return keys
 
     def _load_values(self) -> dict[str, str]:
-        values = {key: os.getenv(key, "") for key in self.keys()}
+        values = self._load_example_values()
+        values = {key: os.getenv(key, values.get(key, "")) for key in self.keys()}
         if not self.env_path.exists():
             return values
         for raw_line in self.env_path.read_text().splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key in values:
+                values[key] = value.strip()
+        return values
+
+    def _load_example_values(self) -> dict[str, str]:
+        values = {key: "" for key in self.keys()}
+        if not self.example_path.exists():
+            return values
+        for raw_line in self.example_path.read_text().splitlines():
             line = raw_line.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue

@@ -374,7 +374,8 @@ pre {
 .summary-grid,
 .info-grid,
 .eval-grid,
-.intake-grid {
+.intake-grid,
+.proposal-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -386,7 +387,8 @@ pre {
 .queue-row,
 .source-row,
 .agent-step,
-.intake-panel {
+.intake-panel,
+.proposal-panel {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fbfcfb;
@@ -490,6 +492,25 @@ pre {
 
 .intake-grid {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.proposal-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.proposal-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.proposal-panel pre {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 12px;
+  font-size: 12px;
 }
 
 .intake-panel {
@@ -697,6 +718,7 @@ ul {
   .info-grid,
   .eval-grid,
   .intake-grid,
+  .proposal-grid,
   .agent-track,
   .env-grid,
   .right-rail {

@@ -10,11 +10,13 @@ import base64
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from agent.memory import BrandMemoryStore
+from agent.live_models import propose_brand_memory_from_text
+from agent.memory import BrandMemory, BrandMemoryStore
 from agent.publishers import EmailPublisher, InstagramPublisher, ManualPublisher
 from agent.workflow import CampaignRequest, approve_campaign, create_campaign_kit
 from backend.env_config import EnvConfigStore
@@ -22,6 +24,8 @@ from backend.storage import BrandSourceStore, CampaignStore
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+
+load_dotenv(ROOT / ".env")
 
 brand_store = BrandMemoryStore(DATA_DIR)
 campaign_store = CampaignStore(DATA_DIR)
@@ -74,6 +78,15 @@ class FileBrandSource(BaseModel):
     data_base64: str
 
 
+class BrandMemoryProposalRequest(BaseModel):
+    live_models: bool = True
+
+
+class BrandMemoryUpdate(BaseModel):
+    business_profile: dict[str, Any]
+    brand_rules: dict[str, Any]
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -96,6 +109,27 @@ def get_brand_memory() -> dict[str, Any]:
         "business_profile": memory.business_profile,
         "brand_rules": memory.brand_rules,
     }
+
+
+@app.post("/brand-memory/propose")
+def propose_brand_memory(body: BrandMemoryProposalRequest) -> dict[str, Any]:
+    source_text = brand_source_store.combined_docs_text()
+    if not source_text.strip():
+        raise HTTPException(status_code=400, detail="Upload or paste brand source material first")
+    try:
+        return propose_brand_memory_from_text(
+            source_text=source_text,
+            current_memory=brand_store.load(),
+            live_models=body.live_models,
+        )
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Brand memory extraction failed: {error.__class__.__name__}")
+
+
+@app.post("/brand-memory")
+def save_brand_memory(body: BrandMemoryUpdate) -> dict[str, Any]:
+    brand_store.save(BrandMemory(body.business_profile, body.brand_rules))
+    return get_brand_memory()
 
 
 @app.get("/brand-sources")
@@ -137,6 +171,7 @@ def create_campaign(body: CampaignCreate) -> dict[str, Any]:
         ),
         brand_store,
         live_models=body.live_models,
+        docs_dir=DATA_DIR / "brand_docs",
     )
     return campaign_store.save_campaign(campaign)
 

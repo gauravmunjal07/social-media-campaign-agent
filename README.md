@@ -55,8 +55,8 @@ cp .env.example .env
 
 The project runs in mock mode without API keys. Add tokens later when you want live model/provider calls:
 
-- `NEBIUS_API_KEY` for the review agent.
-- `OPENAI_API_KEY` for optional live drafting.
+- `OPENAI_API_KEY` and optional `OPENAI_MODEL` for live drafting and brand-memory extraction.
+- `NEBIUS_API_KEY`, optional `NEBIUS_BASE_URL`, and optional `NEBIUS_MODEL` for the independent review agent.
 - `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=social-media-agent` for tracing.
 - Future plugs: Canva, Meta/Instagram, SendGrid, or Mailchimp credentials.
 
@@ -98,9 +98,12 @@ Use the **Brand Intake** tab when you do not already have structured JSON memory
 - Originals are saved in `data/brand_sources/`.
 - Normalized retrieval docs are saved in `data/brand_docs/`.
 - Text and Markdown are ready for light RAG immediately.
-- PDFs are stored in v1, with text extraction marked pending until a PDF parser or live extraction step is enabled.
+- Text-based PDFs are extracted locally with `pypdf` and normalized into retrieval docs.
+- Scanned/image-only PDFs are stored, but need OCR or pasted text.
 
 Hard rules still belong in approved structured memory: required tags, banned claims, disclaimers, brand colors, fonts, and approval policy.
+
+Use **Extract brand memory** to create an LLM-assisted proposal from uploaded sources, then **Apply to Brand Memory** after owner review.
 
 ## Notebook
 
@@ -122,7 +125,8 @@ The notebook explains:
 ## V1 Safety Rules
 
 - Structured brand rules are always injected; vector retrieval is never the only source for required tags or banned claims.
-- The Nebius review agent must pass before owner approval.
+- Live drafting and brand-memory extraction use OpenAI when configured.
+- The Nebius review agent runs when configured; otherwise the review path falls back safely.
 - The owner must approve before any publish/send plug can run.
 - Instagram and email adapters are dry-run in v1.
 - Canva is a design handoff/API-ready adapter, not the source of campaign truth.
