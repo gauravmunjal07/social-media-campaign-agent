@@ -21,7 +21,7 @@ DEFAULT_BRAND_RULES = {
     "required_disclaimers": [],
     "colors": [],
     "fonts": [],
-    "canva_template_urls": [],
+    "design_reference_urls": [],
 }
 
 DEFAULT_BUSINESS_PROFILE = {
@@ -89,7 +89,6 @@ def build_prompt_context(memory: BrandMemory) -> str:
         f"- Required disclaimers: {', '.join(rules.get('required_disclaimers', []))}",
         f"- Brand colors: {', '.join(rules.get('colors', []))}",
         f"- Brand fonts: {', '.join(rules.get('fonts', []))}",
-        f"- Canva templates: {', '.join(rules.get('canva_template_urls', []))}",
+        f"- Design references: {', '.join(rules.get('design_reference_urls', []))}",
     ]
     return "\n".join(lines)
-

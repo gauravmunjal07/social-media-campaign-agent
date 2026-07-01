@@ -19,7 +19,7 @@ const emptyBrand = {
     required_disclaimers: [],
     colors: [],
     fonts: [],
-    canva_template_urls: [],
+    design_reference_urls: [],
   },
 };
 
@@ -61,7 +61,7 @@ function Sidebar({ active, setActive }) {
     ["env", "Env Setup"],
     ["review", "Approval Queue"],
     ["brand", "Brand Memory"],
-    ["canva", "Canva Design"],
+    ["design", "Visual Design"],
     ["evals", "Evals"],
   ];
   return (
@@ -95,7 +95,6 @@ function EnvSetup({ envConfig, onSave, saving }) {
     ["Model keys", ["OPENAI_API_KEY", "OPENAI_MODEL", "NEBIUS_API_KEY", "NEBIUS_BASE_URL", "NEBIUS_MODEL"]],
     ["LangSmith", ["LANGSMITH_API_KEY", "LANGSMITH_TRACING", "LANGSMITH_PROJECT"]],
     ["Design + publishers", [
-      "CANVA_ACCESS_TOKEN",
       "META_ACCESS_TOKEN",
       "META_INSTAGRAM_ACCOUNT_ID",
       "SENDGRID_API_KEY",
@@ -174,7 +173,7 @@ function BriefForm({ onCreate, busy }) {
       <div className="section-head">
         <div>
           <h2>Campaign Brief</h2>
-          <p>Turn a business goal into social copy, customer emails, and a Canva brief.</p>
+          <p>Turn a business goal into social copy, customer emails, and a visual design brief.</p>
         </div>
         <StatusPill tone="blue">ready</StatusPill>
       </div>
@@ -297,9 +296,9 @@ function AgentProgress({ campaign, busy }) {
     },
     {
       id: "design",
-      label: "Canva/Design Agent",
+      label: "Visual Design Agent",
       status: "running",
-      detail: "Creating editable design handoff.",
+      detail: "Creating visual design handoff.",
       parallel_group: "content",
     },
     {
@@ -376,8 +375,8 @@ function CampaignPreview({ campaign, onApprove, onPublish }) {
           ))}
         </article>
         <article className="asset-panel">
-          <h3>Canva Brief</h3>
-          <p>{campaign.visual_brief.canva_direction}</p>
+          <h3>Visual Design Brief</h3>
+          <p>{campaign.visual_brief.design_direction}</p>
           <div className="prompt-box">{campaign.visual_brief.image_prompt}</div>
         </article>
       </div>
@@ -648,26 +647,26 @@ function BrandMemoryView({ brand }) {
   );
 }
 
-function CanvaDesignView({ campaign, brand }) {
+function VisualDesignView({ campaign, brand }) {
   const rules = brand?.brand_rules ?? emptyBrand.brand_rules;
   return (
     <section className="surface tab-surface">
       <div className="section-head">
         <div>
-          <h2>Canva Design</h2>
-          <p>Editable design handoff; API adapter is ready for credentials later.</p>
+          <h2>Visual Design</h2>
+          <p>LLM-generated design direction from your brand guide; use it in any design or image tool.</p>
         </div>
         <StatusPill tone="blue">dry-run</StatusPill>
       </div>
       {!campaign ? (
-        <EmptyState title="No Canva brief yet">
-          Generate a campaign to create an editable design handoff from your uploaded brand context.
+        <EmptyState title="No visual design brief yet">
+          Generate a campaign to create a design handoff from your uploaded brand context.
         </EmptyState>
       ) : null}
       <div className="info-grid">
         <div>
           <h3>Visual Brief</h3>
-          <p>{campaign?.visual_brief?.canva_direction || "Not generated yet."}</p>
+          <p>{campaign?.visual_brief?.design_direction || "Not generated yet."}</p>
           <div className="prompt-box">{campaign?.visual_brief?.image_prompt || "No image prompt yet."}</div>
         </div>
         <div>
@@ -677,8 +676,8 @@ function CanvaDesignView({ campaign, brand }) {
             <dd>{rules.colors.join(" ") || "Not set"}</dd>
             <dt>Fonts</dt>
             <dd>{rules.fonts.join(", ") || "Not set"}</dd>
-            <dt>Template</dt>
-            <dd>{rules.canva_template_urls[0] ?? "Not set"}</dd>
+            <dt>References</dt>
+            <dd>{rules.design_reference_urls?.[0] ?? "Not set"}</dd>
           </dl>
         </div>
       </div>
@@ -793,8 +792,8 @@ function TabContent({
   if (active === "brand") {
     return <BrandMemoryView brand={brand} />;
   }
-  if (active === "canva") {
-    return <CanvaDesignView campaign={selectedCampaign} brand={brand} />;
+  if (active === "design") {
+    return <VisualDesignView campaign={selectedCampaign} brand={brand} />;
   }
   if (active === "evals") {
     return <EvalsView campaign={selectedCampaign} />;
@@ -1038,7 +1037,7 @@ export default function App() {
         <header className="topbar">
           <div>
             <h1>Campaign Agent</h1>
-            <p>Social copy, personalized emails, Canva brief, review, approval.</p>
+            <p>Social copy, personalized emails, visual design brief, review, approval.</p>
           </div>
           <div className="topbar-actions">
             <StatusPill>LangGraph-ready</StatusPill>

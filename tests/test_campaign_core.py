@@ -21,7 +21,7 @@ class CampaignCoreTests(unittest.TestCase):
                     "banned_claims": ["guaranteed results"],
                     "colors": ["#0F766E", "#FACC15"],
                     "fonts": ["Inter", "Montserrat"],
-                    "canva_template_urls": ["https://www.canva.com/design/example"],
+                    "design_reference_urls": ["https://www.example.com/design-reference"],
                 }
             )
         )

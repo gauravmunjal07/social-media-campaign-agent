@@ -109,10 +109,10 @@ def draft_campaign_with_openai(
                     }
                 ],
                 "visual_brief": {
-                    "design_goal": "editable Canva design objective",
-                    "canva_direction": "layout and brand direction",
+                    "design_goal": "visual design objective",
+                    "design_direction": "layout and brand direction",
                     "image_prompt": "image generation prompt with no embedded text",
-                    "template_urls": [],
+                    "reference_urls": [],
                 },
             },
             "campaign_request": request,

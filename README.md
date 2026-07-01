@@ -1,6 +1,6 @@
 # Social + Email Campaign Agent
 
-A lightweight Week 3 project that helps a small business owner create a human-reviewed campaign package: Instagram-ready post copy, personalized customer emails, a Canva-ready design brief, automated review notes, and dry-run publisher plugs.
+A lightweight Week 3 project that helps a small business owner create a human-reviewed campaign package: Instagram-ready post copy, personalized customer emails, a visual design brief, automated review notes, and dry-run publisher plugs.
 
 The app is intentionally safe: it can draft, review, save, and export. It cannot post or send until a human approves, and v1 keeps Instagram/email integrations in dry-run mode.
 
@@ -11,7 +11,7 @@ The app is intentionally safe: it can draft, review, save, and export. It cannot
 - **Agentic workflow:** LangGraph-style orchestration, state, tool use, review, and human approval.
 - **Persistent memory:** structured JSON brand memory that survives restarts.
 - **Light RAG:** optional retrieval from longer brand docs and past campaign notes.
-- **Skills:** reusable procedural instructions for Instagram, email, Canva briefs, and review.
+- **Skills:** reusable procedural instructions for Instagram, email, visual design briefs, and review.
 - **MCP layer:** intent-oriented tools over the local app.
 - **Observability:** LangSmith-ready tracing/eval hooks.
 - **Nebius Token Factory:** used as the independent review-agent provider when configured.
@@ -28,7 +28,7 @@ The app is intentionally safe: it can draft, review, save, and export. It cannot
 | Backend | FastAPI | JSON-backed app API. |
 | Frontend | React + Vite | Owner review workspace. |
 | MCP | FastMCP | Intent tools for AI clients. |
-| Design | Canva adapter | Manual/dry-run v1, API-ready later. |
+| Design | Visual design handoff | LLM-generated design direction and image prompts for any design tool. |
 
 ## Project Layout
 
@@ -58,7 +58,7 @@ The project runs in mock mode without API keys. Add tokens later when you want l
 - `OPENAI_API_KEY` and optional `OPENAI_MODEL` for live drafting and brand-memory extraction.
 - `NEBIUS_API_KEY`, optional `NEBIUS_BASE_URL`, and optional `NEBIUS_MODEL` for the independent review agent.
 - `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=social-media-agent` for tracing.
-- Future plugs: Canva, Meta/Instagram, SendGrid, or Mailchimp credentials.
+- Future plugs: Meta/Instagram, SendGrid, or Mailchimp credentials.
 
 You can add these values two ways:
 
@@ -129,4 +129,4 @@ The notebook explains:
 - The Nebius review agent runs when configured; otherwise the review path falls back safely.
 - The owner must approve before any publish/send plug can run.
 - Instagram and email adapters are dry-run in v1.
-- Canva is a design handoff/API-ready adapter, not the source of campaign truth.
+- Visual design output is a provider-neutral handoff, not an external design API integration.

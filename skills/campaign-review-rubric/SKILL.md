@@ -13,9 +13,8 @@ Use for the Nebius-backed review agent.
 - One CTA per asset.
 - Email drafts include first-name personalization.
 - Tone matches brand memory.
-- Visual brief respects colors, fonts, and Canva template notes.
+- Visual brief respects colors, fonts, and brand design references.
 - No external publish/send action is attempted before human approval.
 
 ## Output
 Return a pass/fail decision, a score from 0 to 1, and concise findings.
-

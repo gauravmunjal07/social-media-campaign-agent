@@ -1,35 +1,29 @@
-"""Design adapters for Canva and future image-generation tools."""
+"""Visual design handoff helpers."""
 
 from __future__ import annotations
 
 from typing import Any
 
 
-class CanvaDesignAdapter:
-    """Canva handoff/API adapter.
+class VisualDesignAdapter:
+    """Creates a provider-neutral visual design handoff.
 
-    V1 returns a manual handoff when no token is configured. A live Connect API
-    call can be added behind this interface without changing the workflow.
+    The MVP does not depend on a design-platform API. It returns the
+    LLM-generated design brief and image prompt so the owner can use any visual
+    tool, image model, or designer workflow after approval.
     """
 
-    def __init__(self, access_token: str | None = None):
-        self.access_token = access_token or ""
+    provider = "visual-design"
 
-    def create_design(self, campaign: dict[str, Any]) -> dict[str, Any]:
+    def create_design_handoff(self, campaign: dict[str, Any]) -> dict[str, Any]:
         visual_brief = campaign.get("visual_brief", {})
-        if not self.access_token:
-            return {
-                "ok": True,
-                "dry_run": True,
-                "provider": "canva",
-                "message": "Canva-ready brief generated. Add CANVA_ACCESS_TOKEN to enable live design creation later.",
-                "design_goal": visual_brief.get("design_goal", ""),
-                "template_urls": visual_brief.get("template_urls", []),
-            }
-
         return {
-            "ok": False,
+            "ok": True,
             "dry_run": False,
-            "provider": "canva",
-            "message": "Live Canva API call is intentionally not enabled in v1.",
+            "provider": self.provider,
+            "message": "Visual design handoff is ready for the owner's preferred design tool.",
+            "design_goal": visual_brief.get("design_goal", ""),
+            "design_direction": visual_brief.get("design_direction", ""),
+            "image_prompt": visual_brief.get("image_prompt", ""),
+            "reference_urls": visual_brief.get("reference_urls", []),
         }

@@ -1,7 +1,7 @@
 [project]
 name = "social-media-campaign-agent"
 version = "0.1.0"
-description = "Human-reviewed social and email campaign agent with LangGraph, MCP, Canva handoff, Nebius review, and LangSmith observability."
+description = "Human-reviewed social and email campaign agent with LangGraph, MCP, visual design handoff, Nebius review, and LangSmith observability."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

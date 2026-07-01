@@ -61,12 +61,12 @@ def create_campaign_kit(
             email_drafts = _normalize_email_drafts(live_kit.get("email_drafts", []), request.customer_names)
             visual_brief = {
                 "design_goal": str(visual.get("design_goal") or f"Create an Instagram post for {offer}"),
-                "canva_direction": str(
-                    visual.get("canva_direction")
+                "design_direction": str(
+                    visual.get("design_direction")
                     or "Use brand colors, a product-led layout, a short headline, and a single CTA."
                 ),
                 "image_prompt": str(visual.get("image_prompt") or f"Product-led campaign visual for {offer}."),
-                "template_urls": visual.get("template_urls") if isinstance(visual.get("template_urls"), list) else rules.get("canva_template_urls", []),
+                "reference_urls": visual.get("reference_urls") if isinstance(visual.get("reference_urls"), list) else rules.get("design_reference_urls", []),
             }
         except Exception as error:
             live_generation_error = f"Live OpenAI generation failed; deterministic fallback used: {error.__class__.__name__}"
@@ -106,11 +106,11 @@ def create_campaign_kit(
         },
         {
             "id": "design",
-            "label": "Canva/Design Agent",
+            "label": "Visual Design Agent",
             "channel": "design",
             "status": "complete",
             "parallel_group": "content",
-            "detail": "Editable Canva brief and image prompt prepared.",
+            "detail": "Visual design brief and image prompt prepared.",
         },
         {
             "id": "review",
@@ -176,15 +176,15 @@ def _deterministic_assets(
     ]
     visual_brief = {
         "design_goal": f"Create an Instagram post for {offer}",
-        "canva_direction": (
+        "design_direction": (
             "Use the brand colors, a clean product-led layout, a short headline, "
-            "and a single CTA. Keep it editable in Canva."
+            "and a single CTA. Keep the design editable in the final design tool."
         ),
         "image_prompt": (
             f"Editorial product photo concept for {business_name}, focused on "
             f"{offer}, local small-business feel, no text in the image."
         ),
-        "template_urls": rules.get("canva_template_urls", []),
+        "reference_urls": rules.get("design_reference_urls", []),
     }
     return caption, email_drafts, visual_brief
 
