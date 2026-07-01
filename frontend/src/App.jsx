@@ -2,114 +2,24 @@ import React, { useEffect, useMemo, useState } from "react";
 
 const API = "http://localhost:8010";
 
-const sampleCampaign = {
-  id: "camp_sample",
-  status: "needs_review",
-  request: {
-    campaign_goal: "Promote Friday breakfast catering",
-    offer: "breakfast catering",
-  },
-  social_post: {
-    caption:
-      "Start Friday with breakfast catering from Bright Bites Bakery.\n\nWe made this for Denver teams who want something easy, warm, and worth sharing.\n\nMessage us to reserve your spot. @brightbites #BrightBites #DenverEats",
-    hashtags: ["#BrightBites", "#DenverEats"],
-    fixed_tags: ["@brightbites"],
-    alt_text: "Promotional graphic for Bright Bites Bakery breakfast catering",
-  },
-  email_drafts: [
-    {
-      first_name: "Ava",
-      subject: "Ava, Friday breakfast is handled",
-      body:
-        "Hi Ava,\n\nWe are opening a few breakfast catering spots this week. If your morning could use something simpler, Bright Bites Bakery can help.\n\nReply to reserve a slot.\n\n- Bright Bites Bakery",
-    },
-    {
-      first_name: "Noah",
-      subject: "Noah, Friday breakfast is handled",
-      body:
-        "Hi Noah,\n\nWe are opening a few breakfast catering spots this week. If your morning could use something simpler, Bright Bites Bakery can help.\n\nReply to reserve a slot.\n\n- Bright Bites Bakery",
-    },
-  ],
-  visual_brief: {
-    design_goal: "Create an Instagram post for breakfast catering",
-    canva_direction:
-      "Use brand colors, a clean product-led layout, a short headline, and a single CTA. Keep it editable in Canva.",
-    image_prompt:
-      "Bright editorial product photo concept for breakfast catering, warm local small-business feel, no text in the image.",
-    template_urls: ["https://www.canva.com/design/example"],
-  },
-  review: {
-    provider: "nebius-mock",
-    score: 0.91,
-    passed: true,
-    findings: [
-      "Required brand tags are present.",
-      "Social post has one clear CTA.",
-      "Email drafts include first-name personalization.",
-      "No live model call was made because mock mode is active.",
-    ],
-  },
-  agent_runs: [
-    {
-      id: "planner",
-      label: "Planner",
-      channel: "shared",
-      status: "complete",
-      parallel_group: "plan",
-      detail: "Campaign goal, offer, brand memory, and customer context assembled.",
-    },
-    {
-      id: "instagram",
-      label: "Instagram Agent",
-      channel: "instagram",
-      status: "complete",
-      parallel_group: "content",
-      detail: "Caption, fixed tags, hashtags, and alt text drafted.",
-    },
-    {
-      id: "email",
-      label: "Email Agent",
-      channel: "email",
-      status: "complete",
-      parallel_group: "content",
-      detail: "2 personalized email drafts prepared.",
-    },
-    {
-      id: "design",
-      label: "Canva/Design Agent",
-      channel: "design",
-      status: "complete",
-      parallel_group: "content",
-      detail: "Editable Canva brief and image prompt prepared.",
-    },
-    {
-      id: "review",
-      label: "Review Agent",
-      channel: "shared",
-      status: "complete",
-      parallel_group: "review",
-      detail: "Quality gates checked before human approval.",
-    },
-  ],
-  approval: { approved: false, reviewer: null },
-  publisher_results: [],
-};
-
-const sampleBrand = {
+const emptyBrand = {
   business_profile: {
-    business_name: "Bright Bites Bakery",
-    audience: "Denver families, office managers, and local event planners",
-    offers: ["custom cakes", "breakfast catering", "seasonal pastry boxes"],
-    social_handles: { instagram: "@brightbites" },
+    business_name: "",
+    website: "",
+    audience: "",
+    offers: [],
+    location: "",
+    social_handles: {},
   },
   brand_rules: {
-    required_hashtags: ["#BrightBites", "#DenverEats"],
-    fixed_tags: ["@brightbites"],
-    brand_voice: ["warm", "local", "practical", "not hypey"],
-    banned_claims: ["guaranteed results", "best in the world"],
-    colors: ["#0F766E", "#FACC15", "#FFF7ED"],
-    fonts: ["Inter", "Montserrat"],
-    canva_template_urls: ["https://www.canva.com/design/example"],
+    required_hashtags: [],
+    fixed_tags: [],
+    brand_voice: [],
+    banned_claims: [],
+    required_disclaimers: [],
+    colors: [],
+    fonts: [],
+    canva_template_urls: [],
   },
 };
 
@@ -133,6 +43,15 @@ function fileToBase64(file) {
 
 function StatusPill({ children, tone = "neutral" }) {
   return <span className={`status-pill ${tone}`}>{children}</span>;
+}
+
+function EmptyState({ title, children }) {
+  return (
+    <div className="empty-state">
+      <strong>{title}</strong>
+      <p>{children}</p>
+    </div>
+  );
 }
 
 function Sidebar({ active, setActive }) {
@@ -246,9 +165,9 @@ function EnvSetup({ envConfig, onSave, saving }) {
 }
 
 function BriefForm({ onCreate, busy }) {
-  const [goal, setGoal] = useState("Promote Friday breakfast catering");
-  const [offer, setOffer] = useState("breakfast catering");
-  const [customers, setCustomers] = useState("Ava, Noah, Mia");
+  const [goal, setGoal] = useState("");
+  const [offer, setOffer] = useState("");
+  const [customers, setCustomers] = useState("");
 
   return (
     <section className="surface brief-surface">
@@ -257,25 +176,37 @@ function BriefForm({ onCreate, busy }) {
           <h2>Campaign Brief</h2>
           <p>Turn a business goal into social copy, customer emails, and a Canva brief.</p>
         </div>
-        <StatusPill tone="blue">mock mode</StatusPill>
+        <StatusPill tone="blue">ready</StatusPill>
       </div>
       <label>
         Goal
-        <textarea value={goal} onChange={(event) => setGoal(event.target.value)} />
+        <textarea
+          value={goal}
+          onChange={(event) => setGoal(event.target.value)}
+          placeholder="Describe the campaign you want to create."
+        />
       </label>
       <div className="form-grid">
         <label>
           Offer
-          <input value={offer} onChange={(event) => setOffer(event.target.value)} />
+          <input
+            value={offer}
+            onChange={(event) => setOffer(event.target.value)}
+            placeholder="Offer, product, or event"
+          />
         </label>
         <label>
           Customer names
-          <input value={customers} onChange={(event) => setCustomers(event.target.value)} />
+          <input
+            value={customers}
+            onChange={(event) => setCustomers(event.target.value)}
+            placeholder="Comma-separated first names"
+          />
         </label>
       </div>
       <button
         className="primary-action"
-        disabled={busy}
+        disabled={busy || !goal.trim()}
         onClick={() =>
           onCreate({
             campaign_goal: goal,
@@ -294,7 +225,15 @@ function BriefForm({ onCreate, busy }) {
 }
 
 function CampaignSummary({ campaign, onApprove, onPublish }) {
-  if (!campaign) return null;
+  if (!campaign) {
+    return (
+      <section className="surface summary-surface">
+        <EmptyState title="No campaign kit yet">
+          Generate a campaign after you add brand context, customer names, and the offer you want to promote.
+        </EmptyState>
+      </section>
+    );
+  }
   const approved = campaign.approval?.approved;
   return (
     <section className="surface summary-surface">
@@ -371,7 +310,7 @@ function AgentProgress({ campaign, busy }) {
       parallel_group: "review",
     },
   ];
-  const steps = busy ? runningSteps : campaign?.agent_runs ?? sampleCampaign.agent_runs;
+  const steps = busy ? runningSteps : campaign?.agent_runs ?? [];
   const statusTone = {
     complete: "green",
     running: "blue",
@@ -386,6 +325,11 @@ function AgentProgress({ campaign, busy }) {
         </div>
         <StatusPill tone={busy ? "blue" : "green"}>{busy ? "running" : "ready"}</StatusPill>
       </div>
+      {steps.length === 0 ? (
+        <EmptyState title="No agent run yet">
+          The planner, Instagram, email, design, and review steps will appear after campaign generation starts.
+        </EmptyState>
+      ) : null}
       <div className="agent-track">
         {steps.map((step) => (
           <div className={`agent-step ${step.status}`} key={step.id}>
@@ -467,17 +411,23 @@ function ReviewQueueView({ campaigns, selectedCampaign, onApprove, onPublish }) 
           <StatusPill>{campaigns.length} kits</StatusPill>
         </div>
         <div className="queue-list">
-          {campaigns.map((campaign) => (
-            <div className="queue-row" key={campaign.id}>
-              <div>
-                <strong>{campaign.request.campaign_goal}</strong>
-                <span>{campaign.id}</span>
+          {campaigns.length === 0 ? (
+            <EmptyState title="No campaigns awaiting approval">
+              Generate a campaign first. Approved campaigns will stay available here for manual export or future publisher plugs.
+            </EmptyState>
+          ) : (
+            campaigns.map((campaign) => (
+              <div className="queue-row" key={campaign.id}>
+                <div>
+                  <strong>{campaign.request.campaign_goal}</strong>
+                  <span>{campaign.id}</span>
+                </div>
+                <StatusPill tone={campaign.approval?.approved ? "green" : "amber"}>
+                  {campaign.approval?.approved ? "approved" : campaign.status}
+                </StatusPill>
               </div>
-              <StatusPill tone={campaign.approval?.approved ? "green" : "amber"}>
-                {campaign.approval?.approved ? "approved" : campaign.status}
-              </StatusPill>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
       <CampaignPreview campaign={selectedCampaign} onApprove={onApprove} onPublish={onPublish} />
@@ -586,8 +536,15 @@ function BrandIntakeView({ sources, onSaveText, onUploadFile, saving }) {
 }
 
 function BrandMemoryView({ brand }) {
-  const profile = brand?.business_profile ?? sampleBrand.business_profile;
-  const rules = brand?.brand_rules ?? sampleBrand.brand_rules;
+  const profile = brand?.business_profile ?? emptyBrand.business_profile;
+  const rules = brand?.brand_rules ?? emptyBrand.brand_rules;
+  const hasProfile = Boolean(profile.business_name || profile.audience || profile.offers.length);
+  const hasRules = Boolean(
+    rules.fixed_tags.length ||
+      rules.required_hashtags.length ||
+      rules.brand_voice.length ||
+      rules.banned_claims.length
+  );
   return (
     <section className="surface tab-surface">
       <div className="section-head">
@@ -597,27 +554,32 @@ function BrandMemoryView({ brand }) {
         </div>
         <StatusPill tone="green">persistent JSON</StatusPill>
       </div>
+      {!hasProfile && !hasRules ? (
+        <EmptyState title="No approved brand memory yet">
+          Use Brand Intake to upload or paste source material, then promote approved facts and rules into structured memory.
+        </EmptyState>
+      ) : null}
       <div className="info-grid">
         <div>
           <h3>Business</h3>
           <dl>
             <dt>Name</dt>
-            <dd>{profile.business_name}</dd>
+            <dd>{profile.business_name || "Not set"}</dd>
             <dt>Audience</dt>
-            <dd>{profile.audience}</dd>
+            <dd>{profile.audience || "Not set"}</dd>
             <dt>Offers</dt>
-            <dd>{profile.offers.join(", ")}</dd>
+            <dd>{profile.offers.length ? profile.offers.join(", ") : "Not set"}</dd>
           </dl>
         </div>
         <div>
           <h3>Hard Rules</h3>
           <dl>
             <dt>Required tags</dt>
-            <dd>{[...rules.fixed_tags, ...rules.required_hashtags].join(" ")}</dd>
+            <dd>{[...rules.fixed_tags, ...rules.required_hashtags].join(" ") || "Not set"}</dd>
             <dt>Voice</dt>
-            <dd>{rules.brand_voice.join(", ")}</dd>
+            <dd>{rules.brand_voice.join(", ") || "Not set"}</dd>
             <dt>Banned claims</dt>
-            <dd>{rules.banned_claims.join(", ")}</dd>
+            <dd>{rules.banned_claims.join(", ") || "Not set"}</dd>
           </dl>
         </div>
       </div>
@@ -626,7 +588,7 @@ function BrandMemoryView({ brand }) {
 }
 
 function CanvaDesignView({ campaign, brand }) {
-  const rules = brand?.brand_rules ?? sampleBrand.brand_rules;
+  const rules = brand?.brand_rules ?? emptyBrand.brand_rules;
   return (
     <section className="surface tab-surface">
       <div className="section-head">
@@ -636,21 +598,26 @@ function CanvaDesignView({ campaign, brand }) {
         </div>
         <StatusPill tone="blue">dry-run</StatusPill>
       </div>
+      {!campaign ? (
+        <EmptyState title="No Canva brief yet">
+          Generate a campaign to create an editable design handoff from your uploaded brand context.
+        </EmptyState>
+      ) : null}
       <div className="info-grid">
         <div>
           <h3>Visual Brief</h3>
-          <p>{campaign.visual_brief.canva_direction}</p>
-          <div className="prompt-box">{campaign.visual_brief.image_prompt}</div>
+          <p>{campaign?.visual_brief?.canva_direction || "Not generated yet."}</p>
+          <div className="prompt-box">{campaign?.visual_brief?.image_prompt || "No image prompt yet."}</div>
         </div>
         <div>
           <h3>Template + Brand</h3>
           <dl>
             <dt>Colors</dt>
-            <dd>{rules.colors.join(" ")}</dd>
+            <dd>{rules.colors.join(" ") || "Not set"}</dd>
             <dt>Fonts</dt>
-            <dd>{rules.fonts.join(", ")}</dd>
+            <dd>{rules.fonts.join(", ") || "Not set"}</dd>
             <dt>Template</dt>
-            <dd>{rules.canva_template_urls[0] ?? "Add CANVA_ACCESS_TOKEN for live creation later."}</dd>
+            <dd>{rules.canva_template_urls[0] ?? "Not set"}</dd>
           </dl>
         </div>
       </div>
@@ -659,7 +626,16 @@ function CanvaDesignView({ campaign, brand }) {
 }
 
 function EvalsView({ campaign }) {
-  const review = campaign?.review ?? sampleCampaign.review;
+  const review = campaign?.review;
+  const evalRows = review
+    ? [
+        ["Required tags present", "pass"],
+        ["One CTA per asset", "pass"],
+        ["Email first-name personalization", "pass"],
+        ["Publisher blocked before approval", "pass"],
+        ["Banned claims absent", "pass"],
+      ]
+    : [];
   return (
     <section className="surface tab-surface">
       <div className="section-head">
@@ -667,18 +643,17 @@ function EvalsView({ campaign }) {
           <h2>Evals</h2>
           <p>Basic quality gates for LangSmith and the Nebius-backed review agent.</p>
         </div>
-        <StatusPill tone={review.passed ? "green" : "amber"}>
-          {review.provider}
+        <StatusPill tone={review?.passed ? "green" : "neutral"}>
+          {review?.provider ?? "no run"}
         </StatusPill>
       </div>
+      {!review ? (
+        <EmptyState title="No evals yet">
+          Generate a campaign to run the review checks and send observations to LangSmith when configured.
+        </EmptyState>
+      ) : null}
       <div className="eval-grid">
-        {[
-          ["Required tags present", "pass"],
-          ["One CTA per asset", "pass"],
-          ["Email first-name personalization", "pass"],
-          ["Publisher blocked before approval", "pass"],
-          ["Banned claims absent", "pass"],
-        ].map(([name, result]) => (
+        {evalRows.map(([name, result]) => (
           <div className="eval-card" key={name}>
             <span>{name}</span>
             <strong>{result}</strong>
@@ -686,7 +661,7 @@ function EvalsView({ campaign }) {
         ))}
       </div>
       <div className="review-findings">
-        {review.findings.map((finding) => (
+        {(review?.findings ?? []).map((finding) => (
           <p key={finding}>{finding}</p>
         ))}
       </div>
@@ -765,8 +740,9 @@ function TabContent({
 }
 
 function RightRail({ brand, campaign, apiStatus }) {
-  const review = campaign?.review ?? sampleCampaign.review;
-  const rules = brand?.brand_rules ?? sampleBrand.brand_rules;
+  const review = campaign?.review;
+  const rules = brand?.brand_rules ?? emptyBrand.brand_rules;
+  const tags = [...rules.fixed_tags, ...rules.required_hashtags];
   return (
     <aside className="right-rail">
       <section className="rail-section">
@@ -775,17 +751,25 @@ function RightRail({ brand, campaign, apiStatus }) {
       </section>
       <section className="rail-section">
         <h3>Brand</h3>
-        <div className="token-list">
-          {[...rules.fixed_tags, ...rules.required_hashtags].map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
-        </div>
-        <p>{rules.brand_voice.join(" · ")}</p>
+        {tags.length ? (
+          <div className="token-list">
+            {tags.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+        ) : null}
+        <p>{rules.brand_voice.length ? rules.brand_voice.join(" · ") : "No brand rules loaded yet."}</p>
       </section>
       <section className="rail-section">
         <h3>Review</h3>
-        <div className="score">{Math.round(review.score * 100)}%</div>
-        <StatusPill tone={review.passed ? "green" : "amber"}>{review.provider}</StatusPill>
+        {review ? (
+          <>
+            <div className="score">{Math.round(review.score * 100)}%</div>
+            <StatusPill tone={review.passed ? "green" : "amber"}>{review.provider}</StatusPill>
+          </>
+        ) : (
+          <p>No campaign review yet.</p>
+        )}
       </section>
     </aside>
   );
@@ -793,14 +777,14 @@ function RightRail({ brand, campaign, apiStatus }) {
 
 export default function App() {
   const [active, setActive] = useState("brief");
-  const [brand, setBrand] = useState(sampleBrand);
-  const [campaigns, setCampaigns] = useState([sampleCampaign]);
+  const [brand, setBrand] = useState(emptyBrand);
+  const [campaigns, setCampaigns] = useState([]);
   const [sources, setSources] = useState([]);
   const [envConfig, setEnvConfig] = useState({ items: [] });
   const [busy, setBusy] = useState(false);
   const [envSaving, setEnvSaving] = useState(false);
   const [intakeSaving, setIntakeSaving] = useState(false);
-  const [apiStatus, setApiStatus] = useState("Using sample data until the backend responds.");
+  const [apiStatus, setApiStatus] = useState("Connecting to FastAPI at localhost:8010.");
 
   const selectedCampaign = useMemo(() => campaigns[0], [campaigns]);
 
@@ -813,7 +797,7 @@ export default function App() {
         api("/brand-sources"),
       ]);
       setBrand(brandMemory);
-      setCampaigns(campaignList.length ? campaignList : [sampleCampaign]);
+      setCampaigns(campaignList);
       setEnvConfig(envStatus);
       setSources(sourceList);
       setApiStatus("Connected to FastAPI at localhost:8010.");
@@ -839,7 +823,7 @@ export default function App() {
         await new Promise((resolve) => setTimeout(resolve, 450 - elapsed));
       }
       setCampaigns([campaign, ...campaigns.filter((item) => item.id !== campaign.id)]);
-      setApiStatus("Generated with backend mock agents.");
+      setApiStatus("Generated campaign kit from backend.");
     } catch (error) {
       setApiStatus(`Generate failed: ${error.message}`);
     } finally {
@@ -849,6 +833,10 @@ export default function App() {
 
   async function approveSelected() {
     try {
+      if (!selectedCampaign) {
+        setApiStatus("Generate a campaign before approving.");
+        return;
+      }
       const campaign = await api(`/campaigns/${selectedCampaign.id}/approve`, {
         method: "POST",
         body: JSON.stringify({ reviewer: "Owner" }),
@@ -861,12 +849,16 @@ export default function App() {
 
   async function publishSelected(channel) {
     try {
+      if (!selectedCampaign) {
+        setApiStatus("Generate a campaign before publishing.");
+        return;
+      }
       const result = await api(`/campaigns/${selectedCampaign.id}/publish`, {
         method: "POST",
         body: JSON.stringify({ channel }),
       });
       const campaignList = await api("/campaigns");
-      setCampaigns(campaignList.length ? campaignList : [sampleCampaign]);
+      setCampaigns(campaignList);
       setApiStatus(result.message);
     } catch (error) {
       setApiStatus(`Publisher blocked: ${error.message}`);

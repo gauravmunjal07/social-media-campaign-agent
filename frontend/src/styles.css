@@ -200,6 +200,19 @@ p {
   gap: 18px;
 }
 
+.empty-state {
+  border: 1px dashed #c7d1cd;
+  border-radius: 8px;
+  background: #fbfcfb;
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.empty-state strong {
+  color: var(--ink);
+}
+
 .section-head {
   display: flex;
   justify-content: space-between;

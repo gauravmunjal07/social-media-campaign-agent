@@ -1,33 +1,10 @@
 {
-  "required_hashtags": [
-    "#BrightBites",
-    "#DenverEats"
-  ],
-  "fixed_tags": [
-    "@brightbites"
-  ],
-  "brand_voice": [
-    "warm",
-    "local",
-    "practical",
-    "not hypey"
-  ],
-  "banned_claims": [
-    "guaranteed results",
-    "best in the world"
-  ],
+  "required_hashtags": [],
+  "fixed_tags": [],
+  "brand_voice": [],
+  "banned_claims": [],
   "required_disclaimers": [],
-  "colors": [
-    "#0F766E",
-    "#FACC15",
-    "#FFF7ED"
-  ],
-  "fonts": [
-    "Inter",
-    "Montserrat"
-  ],
-  "canva_template_urls": [
-    "https://www.canva.com/design/example"
-  ]
+  "colors": [],
+  "fonts": [],
+  "canva_template_urls": []
 }
-
